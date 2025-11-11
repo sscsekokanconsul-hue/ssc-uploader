@@ -6,7 +6,8 @@
   <title>SSC 写真アップロード（Android対策）</title>
   <style>
     :root{--fg:#1f2937;--muted:#6b7280;--bd:#e5e7eb;--bg:#f9fafb;--btn:#0b57d0}
-    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial}
     .wrap{max-width:980px;margin:0 auto;padding:12px}
     .card{background:#fff;border:1px solid var(--bd);border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,.04);overflow:hidden}
     .bar{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid var(--bd)}
@@ -30,35 +31,43 @@
           <label class="hint">現場ID:</label>
           <input id="siteId" type="text" placeholder="例: 20250921" />
           <button id="btnUpload" class="primary">通常アップ</button>
-          <button id="btnBoard">黒板カメラ</button>
+          <button id="btnBoard">黒板（後付け）</button>
+          <button id="btnBoardLive">黒板（同時）</button>
         </div>
       </div>
-      <iframe id="viewer" allow="camera *; microphone *; clipboard-write *;"></iframe>
+      <!-- 権限はワイルドカード無しで -->
+      <iframe id="viewer" allow="camera; microphone; clipboard-write"></iframe>
       <div class="footer">Android の "Google Drive で開く" 問題を回避するため、GAS を iFrame 表示しています。</div>
     </div>
   </div>
+
   <script>
-    // ←あなたの最新WebアプリURL（/exec）
+    // ← あっきーの最新 /exec
     const GAS_BASE = "https://script.google.com/macros/s/AKfycby5OUki3F1AimOg8kbKVGMZPBXY6HlY3FlXVLr5a-AAFNW--yMTqoYSEjOnoNuBn6Yrug/exec";
 
-    const $=s=>document.querySelector(s), siteIdInput=$('#siteId'), viewer=$('#viewer');
+    const $=s=>document.querySelector(s);
+    const siteIdInput=$('#siteId'), viewer=$('#viewer');
 
-    // URLに ?siteId= / ?mode=board が付いていたら自動セット
+    // URLに ?siteId= / ?mode= が付いていたら自動セット
     (function(){
       const p=new URLSearchParams(location.search);
       const id=p.get('siteId')||'';
-      const mode=p.get('mode')||'upload';
-      if(id){ siteIdInput.value=id; setMode(mode==='board'?'board':'upload'); }
+      const mode=(p.get('mode')||'upload').toLowerCase();
+      if(id){ siteIdInput.value=id; setMode(mode); }
     })();
 
     function setMode(mode){
       const id=(siteIdInput.value||'').trim();
       if(!id){ alert('現場IDを入力'); return; }
-      const url = GAS_BASE + `?siteId=${encodeURIComponent(id)}` + (mode==='board' ? "&mode=board" : "");
-      viewer.src = url;
+      let q = `?siteId=${encodeURIComponent(id)}`;
+      if(mode==='board' || mode==='board-after'){ q += "&mode=board"; }
+      else if(mode==='board-live' || mode==='boardlive'){ q += "&mode=board-live"; }
+      viewer.src = GAS_BASE + q;
     }
-    document.getElementById('btnUpload').onclick=()=>setMode('upload');
-    document.getElementById('btnBoard').onclick =()=>setMode('board');
+
+    document.getElementById('btnUpload').onclick   =()=>setMode('upload');
+    document.getElementById('btnBoard').onclick    =()=>setMode('board');
+    document.getElementById('btnBoardLive').onclick=()=>setMode('board-live');
   </script>
 </body>
 </html>
